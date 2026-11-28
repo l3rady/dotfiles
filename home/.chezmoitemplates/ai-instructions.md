@@ -59,12 +59,14 @@ Project-level instructions (a repo's own CLAUDE.md / AGENTS.md) take precedence 
 - Never dump the environment with `env`, `printenv`, `export`, or `set`, and never
   interpolate secret variables into command output or error messages. To check whether a
   variable is set, test presence only (e.g. `test -n "${VAR:-}" && echo set || echo unset`).
-- **UniFi controller API:** use `unifi-api` (`~/.local/bin/unifi-api`) instead of calling
-  `curl` with `UNIFI_API_KEY`. It loads `UNIFI_API_KEY` internally (never exposing it in
-  the environment or command arguments), supports `GET`/`POST`/`PUT`/`PATCH`/`DELETE`
-  (`-X`, `-d`), and automatically adds `/proxy/network` for `/v1/...`, `/integration/...`,
-  and `/api/...` paths (e.g. `unifi-api /v1/sites`, `unifi-api /api/s/default/stat/device`).
-  Follow the **Working style** rules below before making write calls to live network config.
+- **UniFi controller API:** run `unifi-api` directly (it is installed in `~/.local/bin`,
+  already on `PATH`, so no full path or `PATH` changes are needed) instead of calling
+  `curl` with an API key. It reads the controller URL and API key internally from
+  `~/.config/unifi/config` (never exposing the key to the shell environment or command
+  arguments), supports `GET`/`POST`/`PUT`/`PATCH`/`DELETE` (`-X`, `-d`), and
+  automatically adds `/proxy/network` for `/v1/...`, `/integration/...`, and `/api/...`
+  paths (e.g. `unifi-api /v1/sites`, `unifi-api /api/s/default/stat/device`). Follow the
+  **Working style** rules below before making write calls to live network config.
 - Secrets inside repos are encrypted with **sops + age** (key at
   `~/.config/sops/age/keys.txt`). Decrypt to a file or pipe, never to the screen.
 

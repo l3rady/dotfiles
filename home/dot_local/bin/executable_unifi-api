@@ -2,15 +2,17 @@
 """Lightweight UniFi controller API wrapper that keeps UNIFI_API_KEY out of
 agent environments, command arguments, and output.
 
-Configuration (~/.config/unifi/config):
-  UNIFI_URL=https://<controller-ip-or-host>
-  UNIFI_CACERT=/path/to/unifi-controller.pem   # optional; skips TLS verify if unset
-  UNIFI_TIMEOUT=30                             # optional; seconds
+Configuration (~/.config/unifi/config, mode 0600, managed by chezmoi from Bitwarden):
+  UNIFI_URL='https://<controller-ip-or-host>'
+  UNIFI_API_KEY='<api-key>'
+  UNIFI_CACERT='/path/to/unifi-controller.pem'  # optional; skips TLS verify if unset
+  UNIFI_TIMEOUT=30                              # optional; seconds
 
 API key lookup order (never printed or passed via argv):
-  1. ~/.config/unifi/api-key (first non-empty line, mode 0600)
-  2. UNIFI_API_KEY parsed from ~/.config/zsh/secrets.zsh (without shell eval)
-  3. UNIFI_API_KEY environment variable (fallback)
+  1. UNIFI_API_KEY in ~/.config/unifi/config
+  2. ~/.config/unifi/api-key (first non-empty line)
+  3. UNIFI_API_KEY parsed from ~/.config/zsh/secrets.zsh (legacy fallback)
+  4. UNIFI_API_KEY environment variable (fallback)
 """
 
 import argparse
@@ -71,14 +73,13 @@ def parse_kv_file(path: Path) -> dict[str, str]:
     return values
 
 
-def load_config() -> tuple[str, str | None, float]:
+def load_config() -> tuple[str, str | None, float, str | None]:
     cfg = parse_kv_file(CONFIG_PATH)
     base_url = cfg.get("UNIFI_URL", "").strip().rstrip("/")
     if not base_url:
         sys.exit(
-            f"unifi-api: UNIFI_URL is not configured.\n"
-            f"Create {CONFIG_PATH} containing:\n"
-            f"  UNIFI_URL=https://<controller-ip-or-host>"
+            f"unifi-api: UNIFI_URL is not configured in {CONFIG_PATH}.\n"
+            f"Unlock Bitwarden (`export BW_SESSION=\"$(bw unlock --raw)\"`) and run `chezmoi apply`."
         )
 
     parts = urllib.parse.urlsplit(base_url)
@@ -103,10 +104,14 @@ def load_config() -> tuple[str, str | None, float]:
     except ValueError:
         sys.exit(f"unifi-api: invalid UNIFI_TIMEOUT in {CONFIG_PATH}: {timeout_raw!r}")
 
-    return base_url, cacert, timeout
+    cfg_key = cfg.get("UNIFI_API_KEY", "").strip() or None
+    return base_url, cacert, timeout, cfg_key
 
 
-def load_api_key() -> str:
+def load_api_key(cfg_key: str | None) -> str:
+    if cfg_key:
+        return cfg_key
+
     if KEY_FILE_PATH.is_file():
         for line in KEY_FILE_PATH.read_text(encoding="utf-8").splitlines():
             key = line.strip()
@@ -122,9 +127,9 @@ def load_api_key() -> str:
         return env_key
 
     sys.exit(
-        "unifi-api: UNIFI_API_KEY not found in ~/.config/unifi/api-key, "
-        "~/.config/zsh/secrets.zsh, or environment.\n"
-        "Unlock Bitwarden and run `chezmoi apply` to write ~/.config/zsh/secrets.zsh."
+        f"unifi-api: UNIFI_API_KEY not found in {CONFIG_PATH}, "
+        "~/.config/unifi/api-key, ~/.config/zsh/secrets.zsh, or environment.\n"
+        "Unlock Bitwarden and run `chezmoi apply` to write ~/.config/unifi/config."
     )
 
 
@@ -229,8 +234,8 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.check:
-        base_url, cacert, _ = load_config()
-        _ = load_api_key()
+        base_url, cacert, _, cfg_key = load_config()
+        _ = load_api_key(cfg_key)
         tls_mode = f"verified ({cacert})" if cacert else "self-signed (unverified)"
         print(f"url: {base_url}")
         print(f"tls: {tls_mode}")
@@ -246,8 +251,8 @@ def main() -> int:
             f"unifi-api: unsupported method {args.method!r} (allowed: {', '.join(ALLOWED_METHODS)})"
         )
 
-    base_url, cacert, timeout = load_config()
-    api_key = load_api_key()
+    base_url, cacert, timeout, cfg_key = load_config()
+    api_key = load_api_key(cfg_key)
     api_path = normalize_api_path(args.path)
     body = load_body(args.data)
 

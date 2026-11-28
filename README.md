@@ -152,7 +152,6 @@ bloated oh-my-zsh shell snapshots):
   credential vars by default. Opt in to a scoped token for a single session when needed:
   ```sh
   AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN claude
-  AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN,UNIFI_API_KEY codex
   ```
 
 ## Remote sessions (headless VM)
@@ -374,21 +373,13 @@ come from Bitwarden via a template.
 - **`~/.kube/config`** is never stored. When it's missing, `chezmoi apply`
   asks the cluster for an admin kubeconfig (needs `~/.talos/config` and the
   home network), so each machine gets its own certificate.
-- **`unifi-api` (`~/.local/bin/unifi-api`):** lightweight read/write wrapper for
-  the UniFi controller API that reads `UNIFI_API_KEY` internally from
-  `~/.config/zsh/secrets.zsh` (or `~/.config/unifi/api-key`) without exposing the
-  key in agent environments or command arguments. Create the untracked
-  `~/.config/unifi/config` once per machine:
-  ```sh
-  mkdir -p ~/.config/unifi
-  cat > ~/.config/unifi/config <<'EOF'
-  UNIFI_URL=https://<controller-ip-or-host>
-  # Optional: verify TLS against a pinned controller PEM cert
-  # UNIFI_CACERT=~/.config/unifi/controller.pem
-  EOF
-  ```
-  Then query or mutate the API directly (paths under `/v1/...`, `/integration/...`,
-  and `/api/...` are automatically prefixed with `/proxy/network`):
+- **`unifi-api` (`~/.local/bin/unifi-api`, on `PATH`):** lightweight read/write
+  wrapper for the UniFi controller API that reads the controller URL and API key
+  internally from `~/.config/unifi/config` (mode `0600`, written by chezmoi from
+  the Bitwarden Login item `"UniFi API Key"` — URL in URI 1, API key in Password)
+  without ever exposing the key in shell environments or command arguments. Paths
+  under `/v1/...`, `/integration/...`, and `/api/...` are automatically prefixed
+  with `/proxy/network`:
   ```sh
   unifi-api --check
   unifi-api /v1/sites | jq
@@ -508,6 +499,7 @@ home/
     starship.toml             -> ~/.config/starship.toml
     terraform/dot_terraformrc -> ~/.config/terraform/.terraformrc (TF_CLI_CONFIG_FILE;
                               providers cached in ~/.cache/terraform, no ~/.terraform.d)
+    private_unifi/            -> ~/.config/unifi/config (from Bitwarden Login item)
     zsh/aliases/agents.zsh.tmpl -> ~/.config/zsh/aliases/agents.zsh (Bash harness wrappers)
     zsh/private_secrets.zsh.tmpl -> ~/.config/zsh/secrets.zsh (from Bitwarden)
   dot_local/bin/            -> ~/.local/bin/{memcap,pbcopy,pbpaste,unifi-api} (pbcopy/pbpaste WSL-only)
@@ -546,7 +538,7 @@ active `BW_SESSION`) are isolated from AI coding harnesses by three layers:
    before launching `claude`, `codex`, `agy`, `t3`, or `herdr`. Pass a scoped token
    explicitly for one session with `AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN claude`.
 2. **Claude Code `permissions.deny`:** `home/.chezmoidata/claude.yaml` blocks `Read`
-   access to `~/.config/zsh/secrets.zsh`, `~/.config/sops/age/keys.txt`,
+   access to `~/.config/zsh/secrets.zsh`, `~/.config/unifi/**`, `~/.config/sops/age/keys.txt`,
    `~/.ssh/id_ed25519`, `~/.talos/config`, `~/.cloudflared/credentials.json`, and
    `.env` / `.env.*` (merged without touching `permissions.defaultMode` or user rules).
 3. **Codex `[shell_environment_policy]`:** `home/.chezmoidata/codex.yaml` sets
@@ -569,6 +561,7 @@ needed when a secret has changed or on a new machine.
 | `~/.cloudflared/cert.pem` | Bitwarden secure note "Cloudflare Tunnel Cert" |
 | `~/.cloudflared/credentials.json` | Bitwarden secure note "Cloudflare Tunnel Credentials" |
 | `~/.talos/config` | Bitwarden secure note "Talos Config" (talosctl admin config, with endpoints) |
+| `~/.config/unifi/config` | Bitwarden Login item "UniFi API Key" (`unifi.item` in `.chezmoidata/secrets.yaml`: controller URL in URI 1, API key in Password). Read only by `unifi-api`. |
 | `~/.config/zsh/secrets.zsh` | Environment variables (API keys) listed in `.chezmoidata/secrets.yaml`, each from a Bitwarden Secure note (its text) or a Login (its Password). Sourced by `.zshrc`. |
 
 To add another: create the template under `home/`, read the item with
@@ -584,8 +577,8 @@ A Secure note gives its text; a Login gives its Password; an SSH key item
 
 **API keys as environment variables:** add `name` (the variable) and `item` (a Bitwarden
 Secure note holding the key as its text, or a Login holding it as the password) to `secretEnv` in `home/.chezmoidata/secrets.yaml`,
-unlock Bitwarden, run `bw sync` (new items aren't seen until then) and `chezmoi apply`. New shells export it. Currently: `UNIFI_API_KEY`
-(item "UniFi API Key") and `GITHUB_PUBLIC_TOKEN` (item "Github Public Token").
+unlock Bitwarden, run `bw sync` (new items aren't seen until then) and `chezmoi apply`. New shells export it. Currently: `GITHUB_PUBLIC_TOKEN`
+(item "Github Public Token").
 
 For anything else, two options, simplest first:
 

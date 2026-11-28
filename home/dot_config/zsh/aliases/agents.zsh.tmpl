@@ -4,7 +4,6 @@
 #
 # Opt in to a specific scoped token for one session when needed:
 #   AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN claude
-#   AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN,UNIFI_API_KEY codex
 
 _run_ai_harness() {
   local bin="$1"
@@ -12,6 +11,7 @@ _run_ai_harness() {
 
   local -a scrub_vars=(
     BW_SESSION
+    UNIFI_API_KEY
 {{- range .secretEnv }}
     {{ .name }}
 {{- end }}

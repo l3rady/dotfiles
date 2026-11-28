@@ -1,0 +1,25 @@
+{{- /* UniFi controller URL and API key from a Bitwarden Login item (type 1),
+       configured in .chezmoidata/secrets.yaml (`unifi.item`). Only rendered
+       while Bitwarden is unlocked; see .chezmoiignore. */ -}}
+{{- $item := includeTemplate "bitwarden-item" .unifi.item | fromJson -}}
+{{- if ne (int $item.type) 1 -}}
+{{-   fail (printf "Bitwarden item %q must be a Login item (type 1) with controller URL and API key password, got type %v" .unifi.item $item.type) -}}
+{{- end -}}
+{{- $uris := dig "login" "uris" (list) $item -}}
+{{- if eq (len $uris) 0 -}}
+{{-   fail (printf "Bitwarden Login item %q has no URL (set the UniFi controller URL in URI 1)" .unifi.item) -}}
+{{- end -}}
+{{- $url := dig "uri" "" (index $uris 0) | trim | trimSuffix "/" -}}
+{{- if not $url -}}
+{{-   fail (printf "Bitwarden Login item %q has an empty URL" .unifi.item) -}}
+{{- end -}}
+{{- if not (contains "://" $url) -}}
+{{-   $url = printf "https://%s" $url -}}
+{{- end -}}
+{{- $key := dig "login" "password" "" $item | trim -}}
+{{- if not $key -}}
+{{-   fail (printf "Bitwarden Login item %q has no Password (store the UniFi API key there)" .unifi.item) -}}
+{{- end -}}
+# Managed by chezmoi from Bitwarden ({{ .unifi.item }}). Do not edit directly.
+UNIFI_URL={{ $url | squote }}
+UNIFI_API_KEY={{ $key | squote }}
