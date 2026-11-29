@@ -38,6 +38,9 @@
 # Terraform: `terraform login` API tokens
 .terraform.d/credentials.tfrc.json
 
+# GitHub CLI: plain-text OAuth tokens on headless Linux/WSL
+.config/gh/hosts.yml
+
 # Himalaya: per-machine Proton Mail Bridge password and optional local override;
 # skip managing the config directory when protonEmail is unset/blank.
 .config/himalaya/bridge-password

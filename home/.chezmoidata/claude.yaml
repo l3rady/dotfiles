@@ -39,6 +39,7 @@ claude:
         - "Read(~/.ssh/id_ed25519)"
         - "Read(~/.talos/config)"
         - "Read(~/.cloudflared/credentials.json)"
+        - "Read(~/.config/gh/hosts.yml)"
         - "Read(.env)"
         - "Read(.env.*)"
         - "Read(**/.env)"
