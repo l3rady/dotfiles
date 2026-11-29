@@ -504,7 +504,6 @@ home/
   dot_zshrc.tmpl            -> ~/.zshrc
   dot_tmux.conf             -> ~/.tmux.conf
   dot_gitconfig.tmpl        -> ~/.gitconfig
-  dot_default-npm-packages.tmpl  -> ~/.default-npm-packages (reinstalled by mise on Node upgrades)
   dot_cache/terraform/plugin-cache/  creates ~/.cache/terraform/plugin-cache
   dot_claude/
     CLAUDE.md.tmpl          -> ~/.claude/CLAUDE.md

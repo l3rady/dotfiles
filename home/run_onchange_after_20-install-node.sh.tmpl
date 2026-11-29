@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Global tools with mise (Node LTS, Terraform), then global npm packages with npm. chezmoi re-runs
-# this whenever packages.mise or packages.npm changes. To move to a newer LTS
-# later run `mise upgrade node`: mise installs ~/.default-npm-packages into it.
+# this whenever packages.mise, packages.npm, or packages.npm_allow_scripts changes. To move to a
+# newer LTS later run `mise upgrade node`: mise runs the node `postinstall` hook to reinstall
+# global npm packages into it.
 set -euo pipefail
 
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -13,9 +14,31 @@ if ! command -v mise >/dev/null; then
   exit 1
 fi
 
+# Remove legacy ~/.default-npm-packages (deprecated in mise; replaced by node postinstall hook).
+rm -f "$HOME/.default-npm-packages"
+
+npm_allow_args=(
+{{- range .packages.npm_allow_scripts }}
+  "--allow-scripts={{ . }}"
+{{- end }}
+)
+
+{{- $npmCmdParts := list "npm" "install" "--global" -}}
+{{- range .packages.npm_allow_scripts -}}
+  {{- $npmCmdParts = append $npmCmdParts (printf "--allow-scripts=%s" .) -}}
+{{- end -}}
+{{- range .packages.npm -}}
+  {{- $npmCmdParts = append $npmCmdParts . -}}
+{{- end -}}
+{{- $nodePostinstall := join " " $npmCmdParts }}
+
 {{ range .packages.mise -}}
 echo "==> mise: {{ . }}"
+{{- if and (or (eq . "node") (hasPrefix "node@" .)) $.packages.npm }}
+mise use --global --postinstall {{ $nodePostinstall | quote }} {{ . | quote }}
+{{- else }}
 mise use --global {{ . | quote }}
+{{- end }}
 {{ end -}}
 
 # Into mise's Node (its global prefix is user-writable, so tools can self-update).
@@ -23,6 +46,6 @@ mise use --global {{ . | quote }}
 {{ range .packages.npm -}}
 if ! mise exec -- npm ls --global --depth=0 {{ . | quote }} >/dev/null 2>&1; then
   echo "==> npm: {{ . }}"
-  mise exec -- npm install --global {{ . | quote }}
+  mise exec -- npm install --global ${npm_allow_args[@]+"${npm_allow_args[@]}"} {{ . | quote }}
 fi
 {{ end -}}

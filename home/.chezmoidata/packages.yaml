@@ -90,13 +90,18 @@ packages:
 
   # Global npm packages, installed with `npm install -g` into mise's Node after
   # it's installed. A plain npm install (not mise's npm: backend) lets tools
-  # update themselves, e.g. `claude update`. Also written to
-  # ~/.default-npm-packages, so mise reinstalls them into each new Node version.
+  # update themselves, e.g. `claude update`. Also attached to mise's `node` tool
+  # via `--postinstall`, so mise reinstalls them into each new Node version.
   npm:
     - "@anthropic-ai/claude-code" # provides claude
     - "@openai/codex"    # provides codex
     - t3                 # T3 Code (pingdotgg/t3code)
     - skills             # npx skills: install agent skills (vercel-labs/skills)
+
+  # Global npm packages allowed to run lifecycle scripts (passed via
+  # `--allow-scripts=<pkg>` to `npm install --global` on npm 11.20+).
+  npm_allow_scripts:
+    - "@anthropic-ai/claude-code"
 
   # Installed with apt. Only for things brew doesn't carry
   # or that must be system packages.
