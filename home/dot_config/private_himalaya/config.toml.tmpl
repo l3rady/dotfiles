@@ -1,0 +1,35 @@
+{{- $protonEmail := get . "protonEmail" | default "" -}}
+{{- $passwordFile := joinPath .chezmoi.homeDir ".config/himalaya/bridge-password" -}}
+# Managed by chezmoi. Machine-specific overrides (custom ports, STARTTLS +
+# tls.cert, extra accounts) can go in an untracked ~/.himalayarc, which
+# Himalaya v3 deep-merges on top of this file.
+#
+# Store this machine's Proton Mail Bridge password (not your Proton account
+# password) once in ~/.config/himalaya/bridge-password (mode 0600):
+#   install -m 0600 /dev/null ~/.config/himalaya/bridge-password
+#   printf '%s\n' '<bridge-password>' > ~/.config/himalaya/bridge-password
+
+[accounts.proton]
+default = true
+email = {{ $protonEmail | quote }}
+display-name = {{ .name | quote }}
+
+# Proton Mail Bridge automatically files sent messages on the server, so
+# telling Himalaya not to append a copy avoids duplicate Sent items.
+message.send.save-copy = false
+
+# IMAP (Proton Mail Bridge local endpoint)
+imap.server = "imap://127.0.0.1:1143"
+imap.sasl.plain.username = {{ $protonEmail | quote }}
+imap.sasl.plain.password.command = ["cat", {{ $passwordFile | quote }}]
+
+# SMTP (Proton Mail Bridge local endpoint)
+smtp.server = "smtp://127.0.0.1:1025"
+smtp.sasl.plain.username = {{ $protonEmail | quote }}
+smtp.sasl.plain.password.command = ["cat", {{ $passwordFile | quote }}]
+
+# If your Bridge instance requires STARTTLS, add the following to ~/.himalayarc:
+# [accounts.proton]
+# imap.starttls = true
+# smtp.starttls = true
+# tls.cert = "~/.config/protonmail/bridge-v3/cert.pem"

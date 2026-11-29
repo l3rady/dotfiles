@@ -393,6 +393,33 @@ Repositories in `home/.chezmoidata/projects.yaml` are cloned into
 `~/Projects` once `gh auth login` is done. **Add new projects there** as
 `owner/name`; folders that already exist are never touched.
 
+## Email (Himalaya + Proton Mail Bridge)
+
+[Himalaya](https://github.com/pimalaya/himalaya) (v3) is installed via Homebrew
+(`home/.chezmoidata/packages.yaml`) and configured for a local
+[Proton Mail Bridge](https://proton.me/mail/bridge) instance (`127.0.0.1:1143`
+IMAP, `127.0.0.1:1025` SMTP).
+
+- **Per-machine email prompt:** `home/.chezmoi.toml.tmpl` prompts once for
+  `protonEmail` (stored locally in `~/.config/chezmoi/chezmoi.toml`, never
+  committed). Leaving it blank skips managing `~/.config/himalaya`. On an
+  existing machine, run `chezmoi init` once to set `protonEmail`, then
+  `chezmoi apply`.
+- **Per-instance Bridge password:** Because Proton Mail Bridge generates a
+  unique password per installation, it does not come from Bitwarden. Store it
+  once per machine in an untracked `0600` file that `config.toml` reads via
+  `password.command`:
+  ```sh
+  install -m 0600 /dev/null ~/.config/himalaya/bridge-password
+  printf '%s\n' '<bridge-password>' > ~/.config/himalaya/bridge-password
+  ```
+  Both `~/.config/himalaya/bridge-password` and `~/.himalayarc` are ignored by
+  chezmoi, gitignored, and blocked from Claude Code via `permissions.deny`.
+- **Machine-local overrides:** Put any host-specific tweaks (custom host/ports,
+  `imap.starttls = true`, `smtp.starttls = true`, `tls.cert`) in `~/.himalayarc`
+  (mode `0600`), which Himalaya v3 automatically deep-merges on top of
+  `~/.config/himalaya/config.toml`.
+
 ## Memory limits
 
 Three layers stop runaway tests or builds from thrashing swap and locking up
@@ -444,7 +471,7 @@ vm/cloud-init.yaml.example  example cloud-init user-data for provisioning a fres
 .githooks/pre-commit        gitleaks secret scan on staged commits
 AGENTS.md, CLAUDE.md        repo-level instructions for AI coding agents
 home/
-  .chezmoi.toml.tmpl        first-run prompts (name, email), umask, WSL and VM detection
+  .chezmoi.toml.tmpl        first-run prompts (name, email, protonEmail), umask, WSL and VM detection
   .chezmoiignore            keeps caches, credentials and locked Bitwarden targets out of apply
   .chezmoiexternal.toml.tmpl  oh-my-zsh + plugins, pinned talosctl/amtool, shared agentSkills
   .chezmoidata/
@@ -493,6 +520,7 @@ home/
     agents/                 Antigravity native subagent wrappers
   dot_config/
     git/allowed_signers.tmpl  -> ~/.config/git/allowed_signers
+    private_himalaya/config.toml.tmpl -> ~/.config/himalaya/config.toml (Proton Mail Bridge; skipped if protonEmail unset)
     mise/conf.d/settings.toml -> mise settings (reads .terraform-version)
     shell/env.sh.tmpl         -> ~/.config/shell/env.sh (shared POSIX, secret-free env)
     sops/private_age/         -> ~/.config/sops/age/keys.txt (from Bitwarden)
@@ -538,7 +566,8 @@ active `BW_SESSION`) are isolated from AI coding harnesses by three layers:
    before launching `claude`, `codex`, `agy`, `t3`, or `herdr`. Pass a scoped token
    explicitly for one session with `AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN claude`.
 2. **Claude Code `permissions.deny`:** `home/.chezmoidata/claude.yaml` blocks `Read`
-   access to `~/.config/zsh/secrets.zsh`, `~/.config/unifi/**`, `~/.config/sops/age/keys.txt`,
+   access to `~/.config/zsh/secrets.zsh`, `~/.config/unifi/**`,
+   `~/.config/himalaya/bridge-password`, `~/.himalayarc`, `~/.config/sops/age/keys.txt`,
    `~/.ssh/id_ed25519`, `~/.talos/config`, `~/.cloudflared/credentials.json`, and
    `.env` / `.env.*` (merged without touching `permissions.defaultMode` or user rules).
 3. **Codex `[shell_environment_policy]`:** `home/.chezmoidata/codex.yaml` sets

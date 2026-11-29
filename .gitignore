@@ -32,6 +32,8 @@ talosconfig
 .netrc
 .git-credentials
 hosts.yml
+bridge-password
+.himalayarc
 
 # Claude Code login and state
 .credentials.json

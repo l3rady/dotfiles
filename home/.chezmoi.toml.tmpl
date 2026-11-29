@@ -1,6 +1,7 @@
 {{- /* Asked once on first run, then remembered in ~/.config/chezmoi/chezmoi.toml (never committed). */ -}}
 {{- $name := promptStringOnce . "name" "Your name for git commits" -}}
 {{- $email := promptStringOnce . "email" "Your email for git commits" -}}
+{{- $protonEmail := promptStringOnce . "protonEmail" "Your Proton Mail email for Himalaya (leave blank to skip)" -}}
 {{- $isWSL := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
 {{- $virt := "" -}}
 {{- if and (eq .chezmoi.os "linux") (not $isWSL) (lookPath "systemd-detect-virt") -}}
@@ -19,5 +20,6 @@ umask = 0o022
 [data]
     name = {{ $name | quote }}
     email = {{ $email | quote }}
+    protonEmail = {{ $protonEmail | quote }}
     isWSL = {{ $isWSL }}
     isVM = {{ $isVM }}

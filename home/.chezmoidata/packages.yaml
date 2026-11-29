@@ -74,6 +74,8 @@ packages:
     - pgloader
     # AI coding tools
     - herdr
+    # mail
+    - himalaya           # CLI email client (configured for Proton Mail Bridge)
 
   # Homebrew casks (tested working on Linux with Homebrew 7).
   casks:

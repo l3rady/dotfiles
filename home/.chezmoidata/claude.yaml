@@ -33,6 +33,8 @@ claude:
       deny:
         - "Read(~/.config/zsh/secrets.zsh)"
         - "Read(~/.config/unifi/**)"
+        - "Read(~/.config/himalaya/bridge-password)"
+        - "Read(~/.himalayarc)"
         - "Read(~/.config/sops/age/keys.txt)"
         - "Read(~/.ssh/id_ed25519)"
         - "Read(~/.talos/config)"

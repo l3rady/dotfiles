@@ -38,6 +38,14 @@
 # Terraform: `terraform login` API tokens
 .terraform.d/credentials.tfrc.json
 
+# Himalaya: per-machine Proton Mail Bridge password and optional local override;
+# skip managing the config directory when protonEmail is unset/blank.
+.config/himalaya/bridge-password
+.himalayarc
+{{- if not (get . "protonEmail") }}
+.config/himalaya
+{{- end }}
+
 # WSL-only clipboard helpers (don't shadow macOS's built-in pbcopy/pbpaste)
 {{- if not .isWSL }}
 .local/bin/pbcopy
