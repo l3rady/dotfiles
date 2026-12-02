@@ -18,10 +18,15 @@ locale: en_GB.UTF-8
 # Key-only SSH login; keep password auth disabled
 ssh_pwauth: false
 
+# Pre-create the docker group so the user (and systemd --user) inherits docker
+# access from the very first SSH login once chezmoi installs Docker CE.
+groups:
+  - docker
+
 users:
   - name: dev
     gecos: Dev User
-    groups: [sudo]
+    groups: [sudo, docker]
     shell: /bin/bash
     # Passwordless sudo allows unattended `chezmoi apply` (and optional runcmd below).
     # For password-prompted sudo instead, replace with `ALL=(ALL) ALL`, set

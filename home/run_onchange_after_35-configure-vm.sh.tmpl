@@ -77,6 +77,28 @@ if [ -d /run/systemd/system ] && command -v loginctl >/dev/null 2>&1; then
 fi
 {{- end }}
 
+{{- if .packages.docker }}
+# Ensure systemd --user has the docker group before starting user services.
+# On a fresh VM, the first SSH login launches user@<uid>.service before Docker
+# is installed, and with lingering enabled a plain SSH logout does not restart
+# it — leaving t3code.service and its agent sessions without docker access.
+if [ -d /run/systemd/system ] && id -nG "$USER" | grep -qw docker; then
+  docker_gid="$(getent group docker 2>/dev/null | cut -d: -f3 || true)"
+  user_unit="user@$(id -u).service"
+  user_mgr_pid="$(systemctl show -p MainPID --value "$user_unit" 2>/dev/null || true)"
+  if [ -n "$docker_gid" ] && [ -n "$user_mgr_pid" ] && [ "$user_mgr_pid" != "0" ] && [ -r "/proc/${user_mgr_pid}/status" ]; then
+    if ! awk -v gid="$docker_gid" '/^Groups:/ { for (i = 2; i <= NF; i++) if ($i == gid) found = 1 } END { exit !found }' "/proc/${user_mgr_pid}/status"; then
+      if grep -Fq "/${user_unit}" /proc/self/cgroup 2>/dev/null; then
+        echo "!! $user_unit is missing the docker group; run 'sudo systemctl restart $user_unit' over SSH (or reboot) so user services pick it up"
+      else
+        echo "==> Restarting $user_unit so user services inherit the docker group"
+        sudo systemctl restart "$user_unit"
+      fi
+    fi
+  fi
+fi
+{{- end }}
+
 {{- if and .vm .vm.install_t3_service }}
 # Install T3 Code's built-in systemd user service once `t3` is available.
 # T3 manages ~/.config/systemd/user/t3code.service itself (including updates).

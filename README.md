@@ -222,8 +222,10 @@ native Linux VM (detected via `systemd-detect-virt --vm`), `isVM = true` enables
   `ssh.socket`/`ssh.service`.
 - **Systemd user lingering & background AI services:** runs
   `loginctl enable-linger "$USER"` so user services start on boot and keep running after
-  SSH logout, and installs T3 Code's built-in systemd user unit (`t3 service install`)
-  when `t3` is present.
+  SSH logout, restarts `user@<uid>.service` if it was started before the user joined the
+  `docker` group (so lingering services like `t3code.service` inherit Docker socket
+  access without needing a reboot), and installs T3 Code's built-in systemd user unit
+  (`t3 service install`) when `t3` is present.
 
 `~/.config/systemd/user/t3code.service` is owned by `t3` itself (and ignored in
 `home/.chezmoiignore`) so `t3 update` and `t3 up` can update its versioned launcher
