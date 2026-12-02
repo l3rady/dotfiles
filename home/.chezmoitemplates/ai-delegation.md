@@ -21,8 +21,10 @@ This is a standing request to use subagents. Do not wait for me to ask.
 
 ## Ship with the shipper agent
 
-- When I ask you to commit, push or open a pull request, hand the git and GitHub steps to the `shipper` agent once your review and verification are done.
-- Tell it exactly which steps I asked for, which files belong to the change, the issue number if there is one, and the verification you ran. It does not run tests and does not edit files.
+- **Shipping an issue is part of the issue.** When I ask you to work on, pick up or fix a GitHub issue (or a set of issues), that is a standing request to commit, push and open the pull request once your review and verification pass. Hand those steps to `shipper` without asking first, and follow the project's pull request rules (draft PR, one commit per issue, `Closes #<n>`, "open it and stop").
+- Stop and ask instead of shipping only when verification failed or was skipped, an open question changes the result, the change touches running infrastructure and isn't verified yet, or I said not to commit. Say which of these applies.
+- For work that isn't from an issue, commit, push or open a pull request only when I ask, then hand the steps to `shipper` once your review and verification are done.
+- Tell it exactly which steps to do (the ones I asked for, or commit, push and open the PR for issue work), which files belong to the change, the issue number if there is one, and the verification you ran. It does not run tests and does not edit files.
 - If it stops on a pre-flight problem such as an unrelated file or a missing changelog entry, fix the problem yourself and run it again.
 - Do small git operations yourself when a handoff would cost more, such as a single follow-up commit on an open PR.
 - Print the pull request link it returns in your final response.

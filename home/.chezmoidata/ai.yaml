@@ -53,7 +53,7 @@ ai:
       codex_sandbox: read-only
 
     shipper:
-      description: Commit, push and open or update a pull request after implementation and review are complete. Use only when the user has explicitly asked to commit, push, open a PR or ship the completed changes.
+      description: Commit, push and open or update a pull request after implementation and review are complete. Use when the user asked to commit, push, open a PR or ship, or when the task was a GitHub issue (shipping issue work is a standing request in CLAUDE.md).
       tier: fast
       effort: low
       permission_mode: default
