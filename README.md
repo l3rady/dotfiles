@@ -528,6 +528,7 @@ home/
     starship.toml             -> ~/.config/starship.toml
     terraform/dot_terraformrc -> ~/.config/terraform/.terraformrc (TF_CLI_CONFIG_FILE;
                               providers cached in ~/.cache/terraform, no ~/.terraform.d)
+    private_kop/              -> ~/.config/kop/etsy.env (from Bitwarden Login item)
     private_unifi/            -> ~/.config/unifi/config (from Bitwarden Login item)
     zsh/aliases/agents.zsh.tmpl -> ~/.config/zsh/aliases/agents.zsh (Bash harness wrappers)
     zsh/private_secrets.zsh.tmpl -> ~/.config/zsh/secrets.zsh (from Bitwarden)
@@ -567,12 +568,12 @@ active `BW_SESSION`) are isolated from AI coding harnesses by three layers:
    before launching `claude`, `codex`, `agy`, `t3`, or `herdr`. Pass a scoped token
    explicitly for one session with `AI_AGENT_ALLOW_ENV=GITHUB_PUBLIC_TOKEN claude`.
 2. **Claude Code `permissions.deny`:** `home/.chezmoidata/claude.yaml` blocks `Read`
-   access to `~/.config/zsh/secrets.zsh`, `~/.config/unifi/**`,
+   access to `~/.config/zsh/secrets.zsh`, `~/.config/unifi/**`, `~/.config/kop/**`,
    `~/.config/himalaya/bridge-password`, `~/.himalayarc`, `~/.config/sops/age/keys.txt`,
    `~/.ssh/id_ed25519`, `~/.talos/config`, `~/.cloudflared/credentials.json`, and
    `.env` / `.env.*` (merged without touching `permissions.defaultMode` or user rules).
 3. **Codex `[shell_environment_policy]`:** `home/.chezmoidata/codex.yaml` sets
-   `allow_login_shell = false` and `exclude = ["BW_SESSION", "*_SECRET*", "*_TOKEN", "*_KEY"]`
+   `allow_login_shell = false` and `exclude = ["BW_SESSION", "*_SECRET*", "*_TOKEN", "*_KEY", "ETSY_API_*"]`
    in `~/.codex/config.toml`.
 
 ### Where secrets live instead
@@ -591,6 +592,7 @@ needed when a secret has changed or on a new machine.
 | `~/.cloudflared/cert.pem` | Bitwarden secure note "Cloudflare Tunnel Cert" |
 | `~/.cloudflared/credentials.json` | Bitwarden secure note "Cloudflare Tunnel Credentials" |
 | `~/.talos/config` | Bitwarden secure note "Talos Config" (talosctl admin config, with endpoints) |
+| `~/.config/kop/etsy.env` | Bitwarden Login item "Etsy KOP Studio Manager" (`etsy.item` in `.chezmoidata/secrets.yaml`: keystring in Username, shared secret in Password). Read only by `kop`. |
 | `~/.config/unifi/config` | Bitwarden Login item "UniFi API Key" (`unifi.item` in `.chezmoidata/secrets.yaml`: controller URL in URI 1, API key in Password). Read only by `unifi-api`. |
 | `~/.config/zsh/secrets.zsh` | Environment variables (API keys) listed in `.chezmoidata/secrets.yaml`, each from a Bitwarden Secure note (its text) or a Login (its Password). Sourced by `.zshrc`. |
 

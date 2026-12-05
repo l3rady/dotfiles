@@ -12,6 +12,8 @@ _run_ai_harness() {
   local -a scrub_vars=(
     BW_SESSION
     UNIFI_API_KEY
+    ETSY_API_KEYSTRING
+    ETSY_API_SHARED_SECRET
 {{- range .secretEnv }}
     {{ .name }}
 {{- end }}

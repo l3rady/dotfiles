@@ -75,5 +75,6 @@
 .cloudflared/credentials.json
 .talos/config
 .config/unifi/config
+.config/kop/etsy.env
 .config/zsh/secrets.zsh
 {{- end }}

@@ -9,5 +9,6 @@ codex:
       - "*_SECRET*"
       - "*_TOKEN"
       - "*_KEY"
+      - "ETSY_API_*"
     set:
       SHELL: "/usr/bin/bash"

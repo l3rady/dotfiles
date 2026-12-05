@@ -5,6 +5,7 @@ projects:
   - l3rady/aidev
   - l3rady/ebike
   - l3rady/homelab
+  - l3rady/kop-designs
   - l3rady/wp-updates-notifier
   - emphasise-tech/updates-notifier-pro
   # - l3rady/rag
