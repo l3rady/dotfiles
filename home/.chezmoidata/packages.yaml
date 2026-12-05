@@ -65,6 +65,7 @@ packages:
     - jesseduffield/lazydocker/lazydocker
     # data and documents
     - csvkit
+    - duckdb
     - exiftool
     - graphviz
     - imagemagick
