@@ -119,6 +119,10 @@ packages:
     - python-is-python3
     - command-not-found  # handler for the command-not-found zsh plugin
     - earlyoom           # userspace OOM killer (stops runaway processes before swap thrashing)
+
+  # Installed with `apt-get install --no-install-recommends` to avoid pulling
+  # extra desktop, spellcheck, or duplicate packages (e.g. apt's imagemagick).
+  apt_no_recommends:
     # T3 Code headless browser (matches `t3 browser setup` on Ubuntu 24.04+)
     - libnss3
     - libglib2.0-0t64
@@ -139,6 +143,8 @@ packages:
     - libexpat1
     - fontconfig
     - fonts-liberation
+    # Headless vector/SVG CLI (brew only has an x86_64 AppImage cask on Linux)
+    - inkscape
 
   # Installed with apt from Docker's own repository (added automatically).
   docker:
