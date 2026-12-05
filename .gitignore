@@ -41,3 +41,7 @@ bridge-password
 
 # Terraform login tokens
 credentials.tfrc.json
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
