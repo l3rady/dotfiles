@@ -28,6 +28,33 @@ echo "==> apt"
 sudo apt-get update
 sudo apt-get install -y {{ $aptPackages | join " " }}
 
+{{ if has "t3" .packages.npm -}}
+# Allow T3 Code's headless browser to use Chrome's sandbox on Ubuntu hosts where
+# AppArmor restricts unprivileged user namespaces (matches `t3 browser setup`).
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ] && command -v apparmor_parser >/dev/null 2>&1; then
+  (
+    t3_apparmor_profile=/etc/apparmor.d/t3-chrome-headless-shell
+    t3_apparmor_tmp="$(mktemp)"
+    trap 'rm -f "$t3_apparmor_tmp"' EXIT
+    cat >"$t3_apparmor_tmp" <<'APPARMOR'
+# Written by `t3 browser setup`: lets T3 Code's headless browser use Chrome's sandbox.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile t3-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+  userns,
+
+  include if exists <local/t3-chrome-headless-shell>
+}
+APPARMOR
+    if ! sudo test -f "$t3_apparmor_profile" || ! sudo cmp -s "$t3_apparmor_tmp" "$t3_apparmor_profile"; then
+      echo "==> Installing AppArmor profile for T3 Code browser"
+      sudo install -m 0644 "$t3_apparmor_tmp" "$t3_apparmor_profile"
+      sudo apparmor_parser -r "$t3_apparmor_profile"
+    fi
+  )
+fi
+{{ end }}
 {{ if .locale -}}
 # Generate the locale .zshrc uses (needs the locales package, installed above).
 # Enable it in /etc/locale.gen first, so this works whether or not locale-gen
